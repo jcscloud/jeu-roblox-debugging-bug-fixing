@@ -1,4 +1,5 @@
-# roblox-mobile-ui-fixes
+# Fixed: Roblox game unplayable on phones (hidden HUD, buttons under the joystick, camera stuck on roofs, duplicated mount)
+### Réparé : jeu Roblox injouable sur téléphone (interface cachée, boutons sous le joystick, caméra coincée sur les toits, monture en double)
 
 **English** · [Français](#-version-française)
 
@@ -67,6 +68,8 @@ Roblox Studio · Luau · GuiService / UIScale · Camera (Invisicam) · client/se
 ---
 
 ## 🇫🇷 Version française
+
+**Problème résolu :** sur téléphone, l'interface du jeu était cachée, des boutons étaient impossibles à toucher, la caméra se coinçait et deux Griffons apparaissaient. Tout est corrigé de la v6.9.7 à la v7.0.
 
 Diagnostic et correction de l'interface mobile, de la caméra et des montures de mon jeu Roblox
 **La Légende de l'Étoile des Mers** (Luau), de la version 6.9.6 à la 7.0.
