@@ -1,5 +1,5 @@
-# Fixed: Roblox game unplayable on phones (hidden HUD, buttons under the joystick, camera stuck on roofs, duplicated mount)
-### Réparé : jeu Roblox injouable sur téléphone (interface cachée, boutons sous le joystick, caméra coincée sur les toits, monture en double)
+# Roblox game: debugging & bug fixing (mobile UI, camera, mounts)
+### Jeu Roblox : débogage et correction de bugs (interface mobile, caméra, montures)
 
 **English** · [Français](#-version-française)
 
