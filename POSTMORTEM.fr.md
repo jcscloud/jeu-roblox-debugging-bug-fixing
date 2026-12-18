@@ -60,6 +60,21 @@ Diffs : `fixes/fix-v698-client.diff`, `fixes/fix-v698-server.diff`, `fixes/fix-v
 2. Il le cachait avec `LocalTransparencyModifier`, une propriété **locale** que Roblox ne réplique pas du serveur vers les joueurs.
 3. Le compagnon restait donc visible à côté de la monture → deux Griffons côte à côte. Références de conception : `REFERENCES.md`.
 
+## 4 ter. v7.0.1 — régressions de la v7.0 (débogage)
+
+**Statut :** correctif écrit et compilé (`luau-compile` sans erreur) — **re-test sur téléphone à faire**.
+La déduplication du Griffon (v7.0) n'est pas modifiée.
+
+| # | Régression | Capture | Cause | Correctif | Fichier |
+|---|------------|---------|-------|-----------|---------|
+| 1 | La monture traverse murs, arbres et passe sous les toits | `screenshots/04-v700-monture-sous-le-toit.jpg` | Monture ancrée déplacée par `PivotTo` (téléportation image par image) ; le sol ne testait que le **terrain**, jamais les maisons ni les arbres ; toutes ses pièces en `CanCollide = false`. | Fonction `MOUNT_SAFE` : `Spherecast` de la taille de la monture sur chaque déplacement (`RespectCanCollide`), arrêt ou **glissement le long du mur** ; monture terrestre posée sur les sols construits (marche max 2,5) ; monture volante bloquée par les toits en montée et jamais sous un toit en descente. **Hitbox** invisible `CanCollide = true` (activée une fois en selle), ailes et plumes toujours sans collision. | serveur |
+| 2 | Le bouton SAUT ne fait plus sauter | — | `Humanoid.Jump = true` était remis à `false` à chaque image par le **ControlModule** de Roblox, qui recopie l'état de son propre bouton de saut (caché en v7.0). | `SetStateEnabled(Jumping, true)`, garde-fou si `JumpPower`/`JumpHeight` valent 0, puis `ChangeState(Jumping)` au sol ; double saut **seulement en l'air** (`FloorMaterial == Air`). | client |
+| 3 | Le joystick apparaît / réagit partout | `screenshots/03-v700-joystick-au-centre.jpg` | `DynamicThumbstick` : zone d'activation très large, le pouce le fait apparaître au milieu de l'écran. | Retour au joystick **fixe** `Thumbstick`, cantonné en bas à gauche avec son rayon maximal : toucher le centre ou la droite ne l'active plus. | serveur |
+| 4 | Le compte à rebours (« 6.4 ») déborde sur le nom de la compétence | `screenshots/06-v700-cooldown-deborde.jpg` | Texte de 24 px fixe dans un bouton réduit à 68 px, posé par-dessus le libellé. | Texte centré et borné (`TextScaled` + `UITextSizeConstraint` max 22), `ZIndex` au-dessus du voile, libellé masqué pendant la recharge. | client |
+| 5 | HUD en selle : boutons de combat qui pouvaient réapparaître | `screenshots/05-v700-hud-en-selle.jpg` | Masquage toutes les 0,2 s seulement, et ÉVEIL jamais masqué. | Masquage **à chaque image** d'ARME, compétences, ORBE, ÉVEIL, SAUT ; restent MONTURE, COURIR, ▲, ▼. | client |
+
+Diffs : `fixes/fix-v701-server.diff`, `fixes/fix-v701-client.diff`.
+
 ## 5. Vérification (à faire)
 
 - [ ] Téléphone en paysage : « Niv. » entièrement visible, rien sous la barre Roblox.
@@ -73,9 +88,19 @@ Diffs : `fixes/fix-v698-client.diff`, `fixes/fix-v698-server.diff`, `fixes/fix-v
 - [ ] Tiroir ☰ : s'ouvre, chaque icône ouvre son menu, le tiroir se referme.
 - [ ] Mission sur une ligne ; un toucher la déplie.
 - [ ] En selle : un seul Griffon visible ; au démontage le compagnon réapparaît.
-- [ ] Téléphone : joystick qui apparaît sous le pouce, aucun bouton superposé, SAUT et double saut OK.
+- [ ] Téléphone : aucun bouton superposé, SAUT et double saut OK.
+- [ ] v7.0.1 : en selle, la monture s'arrête contre une maison, un arbre, un rocher, et glisse le long des murs.
+- [ ] v7.0.1 : Griffon en vol : impossible de passer sous un toit ou de traverser un toit en montant.
+- [ ] v7.0.1 : un seul Griffon (déduplication v7.0 intacte).
+- [ ] v7.0.1 : SAUT fait sauter au sol ; 2e appui en l'air = double saut ; aucun double saut au sol.
+- [ ] v7.0.1 : joystick fixe en bas à gauche ; toucher le centre ou la droite ne le déclenche pas.
+- [ ] v7.0.1 : compte à rebours lisible, centré dans le bouton, sans le nom par-dessous.
 
 ## 6. Leçons retenues
+
+- Un objet déplacé par `PivotTo` / `CFrame` ignore toute collision : il faut tester la trajectoire soi-même (Spherecast / Raycast) ou passer par la physique.
+- Sur mobile, ne pas écrire `Humanoid.Jump` depuis un bouton maison : le ControlModule l'écrase ; utiliser `ChangeState`.
+- Toute modification de contrôle (joystick, bouton de saut) se reteste sur téléphone avant publication : une régression ici rend le jeu injouable.
 
 - Ne jamais placer un élément d'interface en pixels fixes près des bords : partir de la zone sûre de la plateforme.
 - Quand on change un contrôle (joystick fixe), revérifier tout ce qui se trouvait dans sa zone.

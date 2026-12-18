@@ -1,0 +1,133 @@
+--- a/GameServer.lua
++++ b/GameServer.lua
+@@ -5237,6 +5237,60 @@
+ 	return hit and hit.Position.Y or -20
+ end
+ 
++-- v7.0.1 : collisions des montures (sphère + rayons, respecte CanCollide)
++MOUNT_SAFE = nil
++do
++	local params = RaycastParams.new()
++	params.FilterType = Enum.RaycastFilterType.Exclude
++	params.IgnoreWater = true
++	params.RespectCanCollide = true
++	MOUNT_SAFE = function(r, p, np)
++		-- le relief du terrain est déjà suivi par floorAt : on ne teste que les objets construits (maisons, arbres, toits, rochers)
++		params.FilterDescendantsInstances = { r.model, p.Character, mountFolder, compFolder, workspace.Terrain }
++		local up = Vector3.new(0, r.bodyH, 0)
++		local from = r.pos + up
++		local delta = np - r.pos
++		if delta.Magnitude < 0.01 then
++			return np
++		end
++		-- 1) déplacement horizontal : stop ou glissement le long du mur
++		local flat = Vector3.new(delta.X, 0, delta.Z)
++		local outPos = r.pos
++		if flat.Magnitude > 0.01 then
++			local hit = workspace:Spherecast(from, r.rad, flat, params)
++			if hit then
++				local n = Vector3.new(hit.Normal.X, 0, hit.Normal.Z)
++				local slide = n.Magnitude > 0.01 and (flat - n.Unit * flat:Dot(n.Unit)) or Vector3.zero
++				local hit2 = slide.Magnitude > 0.05 and workspace:Spherecast(from, r.rad, slide, params)
++				flat = (slide.Magnitude > 0.05 and not hit2) and slide or Vector3.zero
++				r.speed *= 0.5
++			end
++			outPos = r.pos + flat
++		end
++		-- 2) hauteur : monture terrestre posée sur les sols construits (marches de 2,5 max), volante bloquée par toits et plafonds
++		local ny = np.Y
++		local top = workspace:Raycast(outPos + up + Vector3.new(0, 2, 0), Vector3.new(0, -(r.bodyH + 60), 0), params)
++		local builtFloor = top and top.Position.Y
++		if r.kind == "run" then
++			if builtFloor and builtFloor > ny and builtFloor <= r.pos.Y + 2.5 then
++				ny = builtFloor
++			end
++		elseif r.kind == "fly" then
++			local dy = ny - r.pos.Y
++			if dy > 0 then
++				local ceil = workspace:Spherecast(outPos + up, r.rad, Vector3.new(0, dy + 0.5, 0), params)
++				if ceil then
++					ny = r.pos.Y
++				end
++			end
++			if builtFloor and ny < builtFloor then
++				ny = builtFloor -- jamais sous un toit ou dans un sol en descendant
++			end
++		end
++		return Vector3.new(outPos.X, ny, outPos.Z)
++	end
++end
++
+ dismount = function(p)
+ 	local r = riding[p]
+ 	if not r then
+@@ -5296,6 +5350,18 @@
+ 			bp.CanQuery = false
+ 		end
+ 	end
++	-- v7.0.1 : hitbox solide invisible (les ailes / plumes décoratives restent sans collision)
++	local ext = m:GetExtentsSize()
++	local hb = Instance.new("Part")
++	hb.Name = "Hitbox"
++	hb.Size = Vector3.new(math.max(2, ext.X * 0.7), math.max(2, ext.Y * 0.55), math.max(2, ext.Z * 0.7))
++	hb.CFrame = m:GetPivot() * CFrame.new(0, hb.Size.Y * 0.5 + 0.5, 0)
++	hb.Anchored = true
++	hb.CanCollide = false -- devient solide une fois le joueur en selle (sinon il serait éjecté en montant)
++	hb.CanQuery = false
++	hb.CanTouch = false
++	hb.Transparency = 1
++	hb.Parent = m
+ 	local L = def.look
+ 	local seat = Instance.new("VehicleSeat")
+ 	seat.Name = "Selle"
+@@ -5315,7 +5381,7 @@
+ 	end
+ 	m:PivotTo(CFrame.new(here.X, y, here.Z) * CFrame.Angles(0, heading, 0))
+ 	m.Parent = mountFolder
+-	riding[p] = { model = m, seat = seat, kind = md.kind, maxSpeed = md.speed, pos = Vector3.new(here.X, y, here.Z), heading = heading, speed = 0, throttle = 0, steer = 0, vert = 0, phase = math.random() * 6 }
++	riding[p] = { model = m, seat = seat, kind = md.kind, maxSpeed = md.speed, pos = Vector3.new(here.X, y, here.Z), heading = heading, speed = 0, throttle = 0, steer = 0, vert = 0, phase = math.random() * 6, hb = hb, rad = math.clamp(math.min(ext.X, ext.Z) * 0.35, 1.5, 5), bodyH = math.max(2, ext.Y * 0.5) }
+ 	-- v7.0 : LocalTransparencyModifier ne se réplique pas → le compagnon restait visible (2 Griffons).
+ 	-- On retire le compagnon du monde pendant la balade (la boucle de suivi ignore un modèle sans Parent).
+ 	if companions[p] then
+@@ -5354,6 +5420,9 @@
+ 		else
+ 			if r.seat.Occupant then
+ 				r.grace = nil
++				if r.hb and not r.hb.CanCollide then
++					r.hb.CanCollide = true -- v7.0.1 : hitbox solide en selle (les autres joueurs et objets ne la traversent plus)
++				end
+ 			end
+ 			local target = r.throttle > 0 and r.throttle * r.maxSpeed or r.throttle * r.maxSpeed * 0.4
+ 			r.speed += (target - r.speed) * math.min(1, dt * 2.2)
+@@ -5377,7 +5446,12 @@
+ 			else
+ 				ny = math.clamp(r.pos.Y + r.vert * 26 * dt, math.max(floor, 0) + 2, 260)
+ 			end
+-			r.pos = Vector3.new(np.X, ny, np.Z)
++			np = Vector3.new(np.X, ny, np.Z)
++			-- v7.0.1 : anti-pénétration. Avant, PivotTo téléportait la monture à travers maisons, arbres et toits
++			-- (le sol ne voyait que le terrain). On lance une sphère de la taille de la monture sur le trajet :
++			-- en cas d'obstacle, la monture s'arrête contre lui ou glisse le long du mur.
++			np = MOUNT_SAFE(r, p, np)
++			r.pos = np
+ 			local moving = math.abs(r.speed) > 2
+ 			local bob = (r.kind == "fly" and math.sin(t * 2 + r.phase) * 0.6) or (moving and math.abs(math.sin(t * 10)) * 0.5 or 0)
+ 			local tilt = -r.steer * math.rad(r.kind == "fly" and 18 or 6) * math.clamp(math.abs(r.speed) / 20, 0, 1)
+@@ -5898,7 +5972,7 @@
+ local function onPlayer(p)
+ 	joinedAt[p] = os.clock()
+ 	pcall(function()
+-		p.DevTouchMovementMode = Enum.DevTouchMovementMode.DynamicThumbstick -- v7.0 : joystick dynamique (apparaît sous le pouce, moitié gauche)
++		p.DevTouchMovementMode = Enum.DevTouchMovementMode.Thumbstick -- v7.0.1 : joystick fixe en bas à gauche (le dynamique réagissait partout sur l'écran)
+ 		p.DevCameraOcclusionMode = Enum.DevCameraOcclusionMode.Invisicam -- les toits deviennent transparents au lieu de coincer la caméra
+ 	end)
+ 	p.Neutral = true
+@@ -5938,7 +6012,7 @@
+ end
+ 
+ pcall(function()
+-	game:GetService("StarterPlayer").DevTouchMovementMode = Enum.DevTouchMovementMode.DynamicThumbstick
++	game:GetService("StarterPlayer").DevTouchMovementMode = Enum.DevTouchMovementMode.Thumbstick
+ end)
+ 
+ -- ══ NOMS AU-DESSUS DES PNJ : visibles seulement de près (écran moins chargé) ══

@@ -44,8 +44,14 @@ Debugging and fixing the mobile interface, camera and mounts of my Roblox game
 | 6.9.9 | 8 left-side menu icons grouped in a foldable **☰ drawer**; mission panel folded to **one line**, details on tap | client |
 | 7.0 | **Double Griffin fixed**: the companion is removed from the world during the ride and comes back on dismount; any orphan mount is destroyed first | server |
 | 7.0 | **Dynamic joystick** (appears under the thumb); action buttons on a **thumb arc** around the weapon button, jump integrated | client + server |
+| **7.0.1** | **Regression fixes:** mount no longer clips through walls, trees and roofs (Spherecast anti-penetration + solid hitbox, wall sliding); JUMP button works again (`ChangeState`, the Roblox ControlModule was resetting `Humanoid.Jump`); double jump only in the air; fixed bottom-left joystick; cooldown text bounded inside the button; combat HUD hidden every frame while riding | client + server |
 
-Line-by-line changes: the `fixes/` folder (`fix-client.diff`, `fix-server.diff`, `fix-v698-*`, `fix-v699-*`, `fix-v700-*`).
+Line-by-line changes: the `fixes/` folder (`fix-client.diff`, `fix-server.diff`, `fix-v698-*`, `fix-v699-*`, `fix-v700-*`, `fix-v701-*`).
+
+### v7.0.1 — regressions found after v7.0
+
+![Cooldown text overflowing (v7.0)](screenshots/06-v700-cooldown-deborde.jpg)
+![Mount going under a roof (v7.0)](screenshots/04-v700-monture-sous-le-toit.jpg)
 Every fix was compiled with `luau-compile` without errors. Full write-up (French): [POSTMORTEM.fr.md](POSTMORTEM.fr.md),
 design references: [REFERENCES.fr.md](REFERENCES.fr.md).
 
@@ -107,6 +113,7 @@ Diagnostic et correction de l'interface mobile, de la caméra et des montures de
 | 6.9.9 | Les 8 icônes de menu rangées dans un **tiroir ☰** repliable ; mission repliée sur **une ligne**, détail au toucher | client |
 | 7.0 | **Double Griffon corrigé** : le compagnon quitte le monde pendant la balade et revient au démontage ; toute monture orpheline est détruite avant | serveur |
 | 7.0 | **Joystick dynamique** (apparaît sous le pouce) ; boutons d'action en **arc de pouce** autour du bouton d'arme, saut intégré | client + serveur |
+| **7.0.1** | **Correction de régressions :** la monture ne traverse plus murs, arbres et toits (anti-pénétration par Spherecast + hitbox solide, glissement le long des murs) ; bouton SAUT réparé (`ChangeState`, le ControlModule de Roblox remettait `Humanoid.Jump` à false) ; double saut seulement en l'air ; joystick fixe en bas à gauche ; compte à rebours borné dans le bouton ; HUD de combat masqué à chaque image en selle | client + serveur |
 
 Détail ligne par ligne : dossier `fixes/`. Chaque correctif a été compilé avec `luau-compile` sans erreur.
 Post-mortem complet : [POSTMORTEM.fr.md](POSTMORTEM.fr.md) · références de conception : [REFERENCES.fr.md](REFERENCES.fr.md).

@@ -1,0 +1,94 @@
+--- a/PirateClient.lua
++++ b/PirateClient.lua
+@@ -325,7 +325,9 @@
+ 	corner(b, UDim.new(1, 0))
+ 	local cdFrame = new("Frame", { Size = UDim2.fromScale(1, 0), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 2 }, b)
+ 	corner(cdFrame, UDim.new(1, 0))
+-	local cdText = text(b, { Size = UDim2.fromScale(1, 1), Font = Enum.Font.GothamBlack, TextSize = 24, Text = "", ZIndex = 3 })
++	-- v7.0.1 : compte à rebours centré, borné au bouton (TextScaled + taille max), au-dessus du voile
++	local cdText = text(b, { Size = UDim2.fromScale(0.72, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = WHITE, TextStrokeTransparency = 0.35, Text = "", ZIndex = 4 })
++	new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 10 }, cdText)
+ 	return { btn = b, cd = cdFrame, cdText = cdText, label = label }
+ end
+ local slots = {
+@@ -374,7 +376,9 @@
+ 	end
+ end)
+ RunService.Heartbeat:Connect(function()
+-	awakenBtn.Visible = player:GetAttribute("GuardianOk") == true
++	local hum0 = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
++	local seat0 = hum0 and hum0.SeatPart
++	awakenBtn.Visible = player:GetAttribute("GuardianOk") == true and not (seat0 and seat0.Name == "Selle") -- v7.0.1 : caché en selle
+ 	if not awakenBtn.Visible then
+ 		return
+ 	end
+@@ -2010,6 +2014,9 @@
+ 	if not hum or not root or hum.Health <= 0 or doubleUsed or not airborneSince then
+ 		return
+ 	end
++	if hum.FloorMaterial ~= Enum.Material.Air then
++		return -- v7.0.1 : double saut seulement en l'air
++	end
+ 	if os.clock() - airborneSince < 0.18 then
+ 		return
+ 	end
+@@ -2067,7 +2074,9 @@
+ 			if cd then
+ 				local left = math.max(0, cd - (os.clock() - lastUse[slot]))
+ 				s.cd.Size = UDim2.fromScale(1, left / cd)
+-				s.cdText.Text = (left > 0 and cd > 1) and string.format("%.1f", left) or ""
++				local showCd = left > 0 and cd > 1
++				s.cdText.Text = showCd and string.format("%.1f", left) or ""
++				s.btn.TextTransparency = showCd and 1 or 0 -- v7.0.1 : le nom de la compétence s'efface pendant la recharge (plus de chevauchement)
+ 			end
+ 		end
+ 	end
+@@ -2234,11 +2243,19 @@
+ 		if not hum or hum.Health <= 0 then
+ 			return
+ 		end
+-		local st = hum:GetState()
+-		if st == Enum.HumanoidStateType.Freefall or st == Enum.HumanoidStateType.Jumping then
++		-- v7.0.1 : saut réparé. Humanoid.Jump = true seul était écrasé à false par le ControlModule de Roblox
++		-- (il recopie l'état de SON bouton de saut, que l'on cache) avant l'étape physique.
++		hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
++		if hum.UseJumpPower and hum.JumpPower <= 0 then
++			hum.JumpPower = 50
++		elseif not hum.UseJumpPower and hum.JumpHeight <= 0 then
++			hum.JumpHeight = 7.2
++		end
++		if hum.FloorMaterial == Enum.Material.Air then
+ 			tryDoubleJump()
+-		else
++		elseif not hum.SeatPart then
+ 			hum.Jump = true
++			hum:ChangeState(Enum.HumanoidStateType.Jumping)
+ 		end
+ 	end)
+ 	task.spawn(function()
+@@ -2255,16 +2272,15 @@
+ 	end)
+ end
+ 
+--- v7.0 : en selle, les compétences / ORBE restent cachées (rien ne se superpose à ▲ ▼)
+-task.spawn(function()
+-	while gui.Parent do
+-		if riding() then
+-			for k = 0, 4 do
+-				slots[k].btn.Visible = false
+-			end
+-			orbBtn.Visible = false
+-			switchBtn.Visible = false
++-- v7.0 / v7.0.1 : en selle, ARME, compétences, ORBE, ÉVEIL et SAUT restent cachés à chaque image
++-- (un rafraîchissement du HUD ne peut plus les faire réapparaître par-dessus ▲ ▼)
++RunService.RenderStepped:Connect(function()
++	if riding() then
++		for k = 0, 4 do
++			slots[k].btn.Visible = false
+ 		end
+-		task.wait(0.2)
++		orbBtn.Visible = false
++		switchBtn.Visible = false
++		awakenBtn.Visible = false
+ 	end
+ end)
