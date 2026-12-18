@@ -1,0 +1,86 @@
+--- a/PirateClient.lua
++++ b/PirateClient.lua
+@@ -226,10 +226,42 @@
+ 	details.Visible = not details.Visible
+ end)
+ 
+--- menus : petites icônes rondes sur le côté gauche
++-- menus : TIROIR ☰ (v6.9.9) — les icônes sont rangées dans un tiroir repliable
++do
++	local menuBtn = button(gui, { Name = "MenuBtn", Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(12, 140), Text = "", TextSize = 20, BackgroundColor3 = DARK, TextColor3 = GOLD })
++	corner(menuBtn, UDim.new(1, 0))
++	local bars = {}
++	for i = -1, 1 do
++		local bar = new("Frame", { Size = UDim2.fromOffset(20, 3), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, i * 7), BackgroundColor3 = GOLD, BorderSizePixel = 0, ZIndex = 3 }, menuBtn)
++		corner(bar, UDim.new(1, 0))
++		table.insert(bars, bar)
++	end
++	menuBtn:GetPropertyChangedSignal("Text"):Connect(function()
++		for _, bar in ipairs(bars) do
++			bar.Visible = menuBtn.Text == ""
++		end
++	end)
++	local drawer = new("ScrollingFrame", { Name = "Tiroir", Size = UDim2.new(0, 58, 1, -200), Position = UDim2.fromOffset(5, 190), BackgroundColor3 = DARK, BackgroundTransparency = 0.25, BorderSizePixel = 0, ScrollBarThickness = 3, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Visible = false, ZIndex = 4 }, gui)
++	corner(drawer, UDim.new(0, 14))
++	new("UISizeConstraint", { MaxSize = Vector2.new(58, 8 * 48 + 14) }, drawer)
++	new("UIPadding", { PaddingTop = UDim.new(0, 7), PaddingBottom = UDim.new(0, 7) }, drawer)
++	new("UIListLayout", { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, drawer)
++	menuBtn.Activated:Connect(function()
++		drawer.Visible = not drawer.Visible
++		menuBtn.Text = drawer.Visible and "X" or ""
++	end)
++end
+ local function menuIcon(y, icon, key, color)
+-	local b = button(gui, { Size = UDim2.fromOffset(42, 42), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, y), Text = icon, TextSize = 21, BackgroundColor3 = color })
++	local drawer = gui:FindFirstChild("Tiroir")
++	local b = button(drawer, { LayoutOrder = y, Size = UDim2.fromOffset(42, 42), Text = icon, TextSize = 21, BackgroundColor3 = color, ZIndex = 5 })
+ 	corner(b, UDim.new(1, 0))
++	b.Activated:Connect(function()
++		drawer.Visible = false
++		local mb = gui:FindFirstChild("MenuBtn")
++		if mb then
++			mb.Text = ""
++		end
++	end)
+ 	if not TOUCH then
+ 		text(b, { Size = UDim2.fromOffset(18, 14), Position = UDim2.new(1, -16, 1, -14), TextSize = 10, TextColor3 = DARK, Font = Enum.Font.GothamBlack, Text = key, ZIndex = 3 })
+ 	end
+@@ -256,7 +288,7 @@
+ 	ClipsDescendants = true,
+ 	Visible = false,
+ }, gui)
+-local questFolded = false
++local questFolded = true -- v6.9.9 : 1 ligne par défaut, toucher pour détailler
+ questBox.Activated:Connect(function()
+ 	questFolded = not questFolded
+ end)
+@@ -1461,7 +1493,12 @@
+ 	end
+ 	local h = player:GetAttribute("GoalHint") or ""
+ 	hintLbl.Text = h
+-	questBox.Size = UDim2.fromOffset(220, questFolded and 32 or (h ~= "" and 108 or 84))
++	questBox.Size = UDim2.fromOffset(220, questFolded and 34 or (h ~= "" and 108 or 84))
++	questDesc.Visible = not questFolded
++	hintLbl.Visible = not questFolded
++	qTxt.Visible = not questFolded
++	qBack.Position = UDim2.fromOffset(10, questFolded and 26 or 64)
++	qBack.Size = UDim2.new(1, -20, 0, questFolded and 4 or 10)
+ end)
+ 
+ -- viseur (suit la souris, devient rouge et « colle » à l'ennemi visé)
+@@ -2072,6 +2109,15 @@
+ 		if comp then
+ 			comp.Position = UDim2.new(0.5, 0, 0, top)
+ 		end
++		local mb = gui:FindFirstChild("MenuBtn")
++		if mb then
++			mb.Position = UDim2.fromOffset(12, top + 70)
++		end
++		local dr = gui:FindFirstChild("Tiroir")
++		if dr then
++			dr.Position = UDim2.fromOffset(5, top + 120)
++			dr.Size = UDim2.new(0, 58, 1, -(top + 130))
++		end
+ 		local fb = gui:FindFirstChild("FearBtn")
+ 		if fb then
+ 			fb.Position = UDim2.fromOffset(234, top + 15)

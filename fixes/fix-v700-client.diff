@@ -1,0 +1,121 @@
+--- a/PirateClient.lua
++++ b/PirateClient.lua
+@@ -306,6 +306,9 @@
+ new("UIListLayout", { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, toastBox)
+ local toastN = 0
+ Notify.OnClientEvent:Connect(function(msg, color)
++	if TOUCH and typeof(msg) == "string" and msg:sub(1, 15) == "En selle sur to" then
++		return -- v7.0 : bandeau clavier inutile sur téléphone
++	end
+ 	toastN += 1
+ 	local t = text(toastBox, { LayoutOrder = toastN, Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = DARK, BackgroundTransparency = 0.2, Text = tostring(msg), TextColor3 = typeof(color) == "Color3" and color or WHITE, TextSize = 17 })
+ 	corner(t, UDim.new(0, 8))
+@@ -2000,7 +2003,7 @@
+ end
+ player.CharacterAdded:Connect(hookCharacter)
+ 
+-UserInputService.JumpRequest:Connect(function()
++local function tryDoubleJump()
+ 	local ch = player.Character
+ 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+ 	local root = ch and ch:FindFirstChild("HumanoidRootPart")
+@@ -2028,7 +2031,8 @@
+ 	ring.Parent = workspace
+ 	TweenService:Create(ring, TweenInfo.new(0.35), { Size = Vector3.new(0.2, 9, 9), Transparency = 1 }):Play()
+ 	game:GetService("Debris"):AddItem(ring, 0.4)
+-end)
++end
++UserInputService.JumpRequest:Connect(tryDoubleJump)
+ 
+ RunService.RenderStepped:Connect(function(dt)
+ 	local ch = player.Character
+@@ -2107,7 +2111,7 @@
+ 		questBox.Position = UDim2.new(1, -12, 0, top)
+ 		local comp = gui:FindFirstChild("Boussole")
+ 		if comp then
+-			comp.Position = UDim2.new(0.5, 0, 0, top)
++			comp.Position = UDim2.new(0.5, 0, 0, top + (TOUCH and 8 or 0))
+ 		end
+ 		local mb = gui:FindFirstChild("MenuBtn")
+ 		if mb then
+@@ -2187,3 +2191,80 @@
+ 		end
+ 	end)
+ end
++
++-- ══ v7.0 · CONTRÔLES MOBILES « ARC DE POUCE » (style shooter mobile) ══
++-- ARME en bas à droite, compétences en arc autour, actions sur un 2e arc, saut aligné.
++if TOUCH then
++	local CX, CY = -100, -95 -- centre du bouton ARME (depuis le coin bas droit)
++	local function arc(btn, angleDeg, radius, size)
++		if not btn then
++			return
++		end
++		local a = math.rad(angleDeg)
++		btn.AnchorPoint = Vector2.new(0.5, 0.5)
++		btn.Size = UDim2.fromOffset(size, size)
++		btn.Position = UDim2.new(1, CX + math.cos(a) * radius, 1, CY - math.sin(a) * radius)
++		btn.BackgroundTransparency = 0.25
++	end
++	arc(slots[0].btn, 0, 0, 112)
++	arc(slots[1].btn, 165, 150, 68)
++	arc(slots[2].btn, 135, 150, 68)
++	arc(slots[3].btn, 105, 150, 68)
++	arc(slots[4].btn, 75, 150, 68)
++	arc(runBtn, 190, 245, 62)
++	arc(mountBtn, 163, 245, 62)
++	arc(orbBtn, 136, 245, 62)
++	arc(awakenBtn, 109, 245, 62)
++	-- en selle : les compétences sont cachées, ▲ ▼ prennent leur place (jamais sur ORBE)
++	arc(upBtn, 105, 150, 66)
++	arc(downBtn, 135, 150, 66)
++	switchBtn.AnchorPoint = Vector2.new(1, 1)
++	switchBtn.Position = UDim2.new(1, -12, 1, CY - 150 - 130) -- au-dessus de l'arc, sans toucher ÉVEIL
++	switchBtn.Text = "Changer d'arme"
++	switchBtn.BackgroundTransparency = 0.25
++	-- bouton SAUT maison, aligné sur l'arc (remplace celui de Roblox)
++	local jumpBtn = new("TextButton", { Name = "SautBtn", BackgroundColor3 = Color3.fromRGB(235, 240, 250), Text = "SAUT", Font = Enum.Font.GothamBlack, TextSize = 14, TextColor3 = DARK, AutoButtonColor = true }, gui)
++	corner(jumpBtn, UDim.new(1, 0))
++	arc(jumpBtn, 197, 150, 76)
++	jumpBtn.InputBegan:Connect(function(i)
++		if i.UserInputType ~= Enum.UserInputType.Touch and i.UserInputType ~= Enum.UserInputType.MouseButton1 then
++			return
++		end
++		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
++		if not hum or hum.Health <= 0 then
++			return
++		end
++		local st = hum:GetState()
++		if st == Enum.HumanoidStateType.Freefall or st == Enum.HumanoidStateType.Jumping then
++			tryDoubleJump()
++		else
++			hum.Jump = true
++		end
++	end)
++	task.spawn(function()
++		local pg = player:WaitForChild("PlayerGui")
++		while gui.Parent do
++			jumpBtn.Visible = not riding()
++			local tg = pg:FindFirstChild("TouchGui")
++			local jb = tg and tg:FindFirstChild("JumpButton", true)
++			if jb and jb.Visible then
++				jb.Visible = false
++			end
++			task.wait(0.25)
++		end
++	end)
++end
++
++-- v7.0 : en selle, les compétences / ORBE restent cachées (rien ne se superpose à ▲ ▼)
++task.spawn(function()
++	while gui.Parent do
++		if riding() then
++			for k = 0, 4 do
++				slots[k].btn.Visible = false
++			end
++			orbBtn.Visible = false
++			switchBtn.Visible = false
++		end
++		task.wait(0.2)
++	end
++end)

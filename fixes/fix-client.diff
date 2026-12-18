@@ -1,0 +1,64 @@
+--- v696_client.lua	2026-12-18 05:25:20.137621334 +0100
++++ v697_client.lua	2026-12-18 05:25:54.329526823 +0100
+@@ -194,7 +194,7 @@
+ 	Size = UDim2.fromOffset(214, 56),
+ 	Position = UDim2.fromOffset(12, 62),
+ 	BackgroundColor3 = DARK,
+-	BackgroundTransparency = 0.3,
++	BackgroundTransparency = 0.06,
+ 	Text = "",
+ 	AutoButtonColor = false,
+ }, gui)
+@@ -250,7 +250,7 @@
+ 	AnchorPoint = Vector2.new(1, 0),
+ 	Position = UDim2.new(1, -12, 0, 62),
+ 	BackgroundColor3 = DARK,
+-	BackgroundTransparency = 0.3,
++	BackgroundTransparency = 0.06,
+ 	Text = "",
+ 	AutoButtonColor = false,
+ 	ClipsDescendants = true,
+@@ -1039,7 +1039,7 @@
+ end)
+ 
+ -- ══ FRAYEURS (screamer original + embuscades) ══════════════════
+-local fearBtn = button(gui, { Size = UDim2.fromOffset(112, 26), Position = UDim2.new(0, 74, 0.45, 196), Text = "Frayeurs : ON", TextSize = 12, BackgroundColor3 = Color3.fromRGB(70, 70, 80), TextColor3 = WHITE })
++local fearBtn = button(gui, { Name = "FearBtn", Size = UDim2.fromOffset(112, 26), Position = UDim2.fromOffset(234, 77), Text = "Frayeurs : ON", TextSize = 12, BackgroundColor3 = Color3.fromRGB(70, 70, 80), TextColor3 = WHITE })
+ fearBtn.Activated:Connect(function()
+ 	ToggleFear:FireServer()
+ end)
+@@ -2055,6 +2055,34 @@
+ 	end)
+ end)
+ 
++-- ══ ZONE SÛRE : tout le haut de l'interface passe SOUS la barre Roblox ══
++do
++	local GuiService = game:GetService("GuiService")
++	local function place()
++		local s = math.max(uiScale.Scale, 0.1)
++		local insetH = 58
++		pcall(function()
++			insetH = math.max(GuiService.TopbarInset.Height, GuiService:GetGuiInset().Y, 36)
++		end)
++		local top = math.floor((insetH + 8) / s)
++		hud.Position = UDim2.fromOffset(12, top)
++		stamBack.Position = UDim2.fromOffset(12, top + 58)
++		questBox.Position = UDim2.new(1, -12, 0, top)
++		local fb = gui:FindFirstChild("FearBtn")
++		if fb then
++			fb.Position = UDim2.fromOffset(234, top + 15)
++		end
++	end
++	place()
++	uiScale:GetPropertyChangedSignal("Scale"):Connect(place)
++	pcall(function()
++		GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
++	end)
++	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
++		task.defer(place)
++	end)
++end
++
+ -- ══ MUSIQUE : calme en exploration, action en combat (bibliothèque officielle Roblox) ══
+ do
+ 	local CALM_ID = "rbxassetid://101945723048239" -- Ocean Waltz (piano & vagues)

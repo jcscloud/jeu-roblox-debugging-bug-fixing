@@ -1,0 +1,45 @@
+--- a/PirateClient.lua
++++ b/PirateClient.lua
+@@ -1408,7 +1408,7 @@
+ -- ══ BOUSSOLE (haut centre) : directions + objectif ═════════════
+ do
+ 	local W = TOUCH and 260 or 320
+-	local bar = new("Frame", { Size = UDim2.fromOffset(W, 30), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), BackgroundColor3 = Color3.fromRGB(60, 40, 22), BackgroundTransparency = 0.1, ClipsDescendants = true, ZIndex = 20 }, gui)
++	local bar = new("Frame", { Name = "Boussole", Size = UDim2.fromOffset(W, 30), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), BackgroundColor3 = Color3.fromRGB(60, 40, 22), BackgroundTransparency = 0.1, ClipsDescendants = true, ZIndex = 20 }, gui)
+ 	corner(bar, UDim.new(0, 10))
+ 	new("UIStroke", { Color = GOLD, Thickness = 2 }, bar)
+ 	new("Frame", { Size = UDim2.fromOffset(2, 30), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), BackgroundColor3 = GOLD, BorderSizePixel = 0, ZIndex = 23 }, bar)
+@@ -2068,6 +2068,10 @@
+ 		hud.Position = UDim2.fromOffset(12, top)
+ 		stamBack.Position = UDim2.fromOffset(12, top + 58)
+ 		questBox.Position = UDim2.new(1, -12, 0, top)
++		local comp = gui:FindFirstChild("Boussole")
++		if comp then
++			comp.Position = UDim2.new(0.5, 0, 0, top)
++		end
+ 		local fb = gui:FindFirstChild("FearBtn")
+ 		if fb then
+ 			fb.Position = UDim2.fromOffset(234, top + 15)
+@@ -2083,6 +2087,22 @@
+ 	end)
+ end
+ 
++-- ══ CAMÉRA EN SELLE / À LA BARRE : recul automatique pour voir la scène ══
++do
++	local seated = false
++	task.spawn(function()
++		while gui.Parent do
++			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
++			local now = hum ~= nil and hum.SeatPart ~= nil
++			if now ~= seated then
++				seated = now
++				player.CameraMinZoomDistance = seated and 18 or 0.5
++			end
++			task.wait(0.4)
++		end
++	end)
++end
++
+ -- ══ MUSIQUE : calme en exploration, action en combat (bibliothèque officielle Roblox) ══
+ do
+ 	local CALM_ID = "rbxassetid://101945723048239" -- Ocean Waltz (piano & vagues)

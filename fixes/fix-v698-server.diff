@@ -1,0 +1,44 @@
+--- a/GameServer.lua
++++ b/GameServer.lua
+@@ -800,17 +800,17 @@
+ 
+ local function sign(adornee, text, color, offsetY)
+ 	local bb = Instance.new("BillboardGui")
+-	bb.Size = UDim2.fromOffset(220, 40)
++	bb.Size = UDim2.fromOffset(180, 30)
+ 	bb.StudsOffset = Vector3.new(0, offsetY or 3, 0)
+ 	bb.AlwaysOnTop = false
+-	bb.MaxDistance = 120
++	bb.MaxDistance = 70
+ 	bb.Adornee = adornee
+ 	bb.Parent = adornee
+ 	local t = Instance.new("TextLabel")
+ 	t.BackgroundTransparency = 1
+ 	t.Size = UDim2.fromScale(1, 1)
+ 	t.Font = Enum.Font.GothamBlack
+-	t.TextSize = 20
++	t.TextSize = 16
+ 	t.TextColor3 = color or GOLD
+ 	t.TextStrokeTransparency = 0.3
+ 	t.Text = text
+@@ -5934,6 +5934,20 @@
+ pcall(function()
+ 	game:GetService("StarterPlayer").DevTouchMovementMode = Enum.DevTouchMovementMode.Thumbstick
+ end)
++
++-- ══ NOMS AU-DESSUS DES PNJ : visibles seulement de près (écran moins chargé) ══
++do
++	local function tame(h)
++		if h:IsA("Humanoid") and not Players:GetPlayerFromCharacter(h.Parent) then
++			h.NameDisplayDistance = 35
++			h.HealthDisplayDistance = 35
++		end
++	end
++	for _, d in ipairs(workspace:GetDescendants()) do
++		tame(d)
++	end
++	workspace.DescendantAdded:Connect(tame)
++end
+ Players.PlayerAdded:Connect(onPlayer)
+ for _, p in ipairs(Players:GetPlayers()) do
+ 	task.spawn(onPlayer, p)

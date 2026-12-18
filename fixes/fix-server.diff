@@ -1,0 +1,36 @@
+--- v696_server.lua	2026-12-18 05:25:20.036107287 +0100
++++ v697_server.lua	2026-12-18 05:25:54.331956628 +0100
+@@ -4872,8 +4872,11 @@
+ 		if bp:IsA("BasePart") then
+ 			bp.CanQuery = false
+ 			bp.CanTouch = false
++			bp.CanCollide = false
+ 		end
+ 	end
++	local ext = m:GetExtentsSize()
++	m:SetAttribute("R", math.max(ext.X, ext.Z) / 2)
+ 	local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+ 	m:PivotTo(root and root.CFrame * CFrame.new(3.5, -3, 3.5) or CFrame.new(0, -100, 0))
+ 	m.Parent = compFolder
+@@ -4888,8 +4891,11 @@
+ 			local d = data[p]
+ 			if root and m.Parent and d then
+ 				local def = CREATURES[d.Companion]
+-				local fly = def and has(def.look.feats, "wings") and 2.5 + math.sin(t * 3) * 0.4 or 0
+-				local goal = (root.CFrame * CFrame.new(3.5, -3 + fly, 3.5)).Position
++				local r = m:GetAttribute("R") or 2
++				local winged = def and has(def.look.feats, "wings")
++				local fly = winged and (3 + r * 0.5 + math.sin(t * 3) * 0.4) or 0
++				-- reste à côté et un peu derrière, à une distance qui dépend de sa taille (plus de chevauchement)
++				local goal = (root.CFrame * CFrame.new(2.5 + r, -3 + fly, 2 + r * 0.9)).Position
+ 				local cur = m:GetPivot().Position
+ 				local new = (goal - cur).Magnitude > 60 and goal or cur:Lerp(goal, 0.2)
+ 				local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+@@ -5887,6 +5893,7 @@
+ 	joinedAt[p] = os.clock()
+ 	pcall(function()
+ 		p.DevTouchMovementMode = Enum.DevTouchMovementMode.Thumbstick -- joystick fixe et visible sur téléphone
++		p.DevCameraOcclusionMode = Enum.DevCameraOcclusionMode.Invisicam -- les toits deviennent transparents au lieu de coincer la caméra
+ 	end)
+ 	p.Neutral = true
+ 	p.CharacterAdded:Connect(function(ch)

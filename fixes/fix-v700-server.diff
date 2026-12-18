@@ -1,0 +1,69 @@
+--- a/GameServer.lua
++++ b/GameServer.lua
+@@ -5249,12 +5249,14 @@
+ 	end
+ 	burst(r.model:GetPivot().Position, Color3.fromRGB(200, 150, 255), 20, 15, TEX_SPARK, 1.2, 0.6)
+ 	r.model:Destroy()
+-	if companions[p] then
+-		for _, bp in ipairs(companions[p]:GetDescendants()) do
+-			if bp:IsA("BasePart") then
+-				bp.LocalTransparencyModifier = 0
+-			end
++	-- v7.0 : le compagnon revient dans le monde (il avait été retiré pendant la balade)
++	local cm = companions[p]
++	if cm and cm.Parent == nil then
++		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
++		if root then
++			cm:PivotTo(root.CFrame * CFrame.new(3.5, -3, 3.5))
+ 		end
++		cm.Parent = compFolder
+ 	end
+ end
+ 
+@@ -5279,6 +5281,12 @@
+ 	if hum.SeatPart then
+ 		return
+ 	end
++	-- v7.0 : source unique de vérité = riding[p] ; on détruit toute monture orpheline du joueur avant d'en créer une
++	for _, old in ipairs(mountFolder:GetChildren()) do
++		if old.Name == "Monture_" .. p.Name then
++			old:Destroy()
++		end
++	end
+ 	local s = def.scale * md.scale
+ 	local m = buildCreature(def, s, false)
+ 	m.Name = "Monture_" .. p.Name
+@@ -5308,12 +5316,10 @@
+ 	m:PivotTo(CFrame.new(here.X, y, here.Z) * CFrame.Angles(0, heading, 0))
+ 	m.Parent = mountFolder
+ 	riding[p] = { model = m, seat = seat, kind = md.kind, maxSpeed = md.speed, pos = Vector3.new(here.X, y, here.Z), heading = heading, speed = 0, throttle = 0, steer = 0, vert = 0, phase = math.random() * 6 }
++	-- v7.0 : LocalTransparencyModifier ne se réplique pas → le compagnon restait visible (2 Griffons).
++	-- On retire le compagnon du monde pendant la balade (la boucle de suivi ignore un modèle sans Parent).
+ 	if companions[p] then
+-		for _, bp in ipairs(companions[p]:GetDescendants()) do
+-			if bp:IsA("BasePart") then
+-				bp.LocalTransparencyModifier = 1
+-			end
+-		end
++		companions[p].Parent = nil
+ 	end
+ 	task.defer(function()
+ 		seat:Sit(hum)
+@@ -5892,7 +5898,7 @@
+ local function onPlayer(p)
+ 	joinedAt[p] = os.clock()
+ 	pcall(function()
+-		p.DevTouchMovementMode = Enum.DevTouchMovementMode.Thumbstick -- joystick fixe et visible sur téléphone
++		p.DevTouchMovementMode = Enum.DevTouchMovementMode.DynamicThumbstick -- v7.0 : joystick dynamique (apparaît sous le pouce, moitié gauche)
+ 		p.DevCameraOcclusionMode = Enum.DevCameraOcclusionMode.Invisicam -- les toits deviennent transparents au lieu de coincer la caméra
+ 	end)
+ 	p.Neutral = true
+@@ -5932,7 +5938,7 @@
+ end
+ 
+ pcall(function()
+-	game:GetService("StarterPlayer").DevTouchMovementMode = Enum.DevTouchMovementMode.Thumbstick
++	game:GetService("StarterPlayer").DevTouchMovementMode = Enum.DevTouchMovementMode.DynamicThumbstick
+ end)
+ 
+ -- ══ NOMS AU-DESSUS DES PNJ : visibles seulement de près (écran moins chargé) ══
