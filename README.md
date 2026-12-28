@@ -134,6 +134,10 @@ Capture du jeu → liste des écarts → cause → **un correctif ciblé par fic
 
 Roblox Studio · Luau · GuiService / UIScale · caméra (Invisicam) · réplication client/serveur
 
+## Auteur · Author
+
+**jcs-cloud** · [LinkedIn](https://www.linkedin.com/in/jeancharles-simeon-8a33361b2/)
+
 ## Licence
 
 MIT
